@@ -26,6 +26,7 @@ class UpdateMediaRequest extends FormRequest
             'creator' => ['sometimes', 'required', 'string', 'max:255'],
             'total_units' => ['sometimes', 'required', 'integer', 'min:1'],
             'status' => ['sometimes', 'required', 'string', 'in:Ongoing,Completed'],
+            'thumbnail' => ['sometimes', 'nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 
@@ -36,6 +37,9 @@ class UpdateMediaRequest extends FormRequest
             'title.unique' => 'Judul media sudah digunakan oleh media lain.',
             'type.in' => 'Jenis media harus berupa anime atau manga.',
             'rating.between' => 'Rating harus berada di rentang 0 sampai 10.',
+            'thumbnail.image' => 'Thumbnail harus berupa file gambar.',
+            'thumbnail.mimes' => 'Format thumbnail harus jpg, jpeg, png, atau webp.',
+            'thumbnail.max' => 'Ukuran thumbnail maksimal 2 MB (2048 KB).',
         ];
     }
 }

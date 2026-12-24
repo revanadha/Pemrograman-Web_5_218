@@ -10,9 +10,18 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        User::create([
+            'name' => 'Creator FlipPlay',
+            'email' => 'creator@flipplay.test',
+            'role' => 'creator',
+            'membership_tier' => 'Creator',
+            'password' => 'password123',
+        ]);
+
         $kusuma = User::create([
             'name' => 'Kusuma',
             'email' => 'kusuma@flipplay.test',
+            'role' => 'user',
             'membership_tier' => 'VIP Member',
             'password' => 'password123',
         ]);
@@ -20,6 +29,7 @@ class DatabaseSeeder extends Seeder
         $revan = User::create([
             'name' => 'Revan',
             'email' => 'revan@flipplay.test',
+            'role' => 'user',
             'membership_tier' => 'Premium',
             'password' => 'password123',
         ]);

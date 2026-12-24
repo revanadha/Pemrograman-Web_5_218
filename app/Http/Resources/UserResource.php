@@ -13,6 +13,7 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'role' => $this->role ?? 'user',
             'membership_tier' => $this->membership_tier,
             'collection' => MediaResource::collection($this->whenLoaded('media')),
             'created_at' => $this->created_at?->toISOString(),
