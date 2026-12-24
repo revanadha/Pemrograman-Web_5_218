@@ -28,6 +28,10 @@ class FlipPlayApiTest extends TestCase
 
     public function test_can_create_media_and_reject_invalid_or_duplicate(): void
     {
+        $this->seed();
+        $creator = User::where('email', 'creator@flipplay.test')->firstOrFail();
+        $token = auth('api')->login($creator);
+
         $payload = [
             'title' => 'Chainsaw Man',
             'type' => 'anime',
@@ -39,15 +43,18 @@ class FlipPlayApiTest extends TestCase
             'status' => 'Completed',
         ];
 
-        $this->postJson('/api/media', $payload)
+        $this->withToken($token)
+            ->postJson('/api/creator/media', $payload)
             ->assertStatus(201)
             ->assertJsonPath('data.title', 'Chainsaw Man');
 
-        $this->postJson('/api/media', array_merge($payload, ['title' => '']))
+        $this->withToken($token)
+            ->postJson('/api/creator/media', array_merge($payload, ['title' => '']))
             ->assertStatus(422)
             ->assertJsonValidationErrors(['title']);
 
-        $this->postJson('/api/media', $payload)
+        $this->withToken($token)
+            ->postJson('/api/creator/media', $payload)
             ->assertStatus(422)
             ->assertJsonValidationErrors(['title']);
     }
@@ -67,16 +74,20 @@ class FlipPlayApiTest extends TestCase
     public function test_can_update_and_delete_media(): void
     {
         $this->seed();
+        $creator = User::where('email', 'creator@flipplay.test')->firstOrFail();
+        $token = auth('api')->login($creator);
         $media = Media::firstOrFail();
 
-        $this->patchJson("/api/media/{$media->id}", [
-            'rating' => 9.5,
-            'status' => 'Completed',
-        ])
+        $this->withToken($token)
+            ->patchJson("/api/creator/media/{$media->id}", [
+                'rating' => 9.5,
+                'status' => 'Completed',
+            ])
             ->assertStatus(200)
             ->assertJsonPath('data.rating', 9.5);
 
-        $this->deleteJson("/api/media/{$media->id}")
+        $this->withToken($token)
+            ->deleteJson("/api/creator/media/{$media->id}")
             ->assertStatus(200);
 
         $this->getJson("/api/media/{$media->id}")
@@ -87,23 +98,29 @@ class FlipPlayApiTest extends TestCase
     {
         $this->seed();
         $user = User::where('email', 'revan@flipplay.test')->firstOrFail();
+        $token = auth('api')->login($user);
         $media = Media::where('title', 'Cyber Symphony')->firstOrFail();
 
-        $this->getJson("/api/users/{$user->id}/collection")
+        $this->withToken($token)
+            ->getJson("/api/users/{$user->id}/collection")
             ->assertStatus(200)
             ->assertJsonCount(1, 'data.collection');
 
-        $this->postJson("/api/users/{$user->id}/collection", ['media_id' => $media->id])
+        $this->withToken($token)
+            ->postJson("/api/users/{$user->id}/collection", ['media_id' => $media->id])
             ->assertStatus(201)
             ->assertJsonCount(2, 'data.collection');
 
-        $this->postJson("/api/users/{$user->id}/collection", ['media_id' => $media->id])
+        $this->withToken($token)
+            ->postJson("/api/users/{$user->id}/collection", ['media_id' => $media->id])
             ->assertStatus(409);
 
-        $this->deleteJson("/api/users/{$user->id}/collection/{$media->id}")
+        $this->withToken($token)
+            ->deleteJson("/api/users/{$user->id}/collection/{$media->id}")
             ->assertStatus(200);
 
-        $this->deleteJson("/api/users/{$user->id}/collection/{$media->id}")
+        $this->withToken($token)
+            ->deleteJson("/api/users/{$user->id}/collection/{$media->id}")
             ->assertStatus(404);
     }
 }

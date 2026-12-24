@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Creator Studio FlipPlay untuk mengelola konten katalog dan upload thumbnail media.">
+  <title>Creator Studio | FlipPlay</title>
+  <meta name="theme-color" content="#f4f0e6">
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232e4a8c'/%3E%3Cpath d='M22 18h9v28h-9z' fill='%23f4f0e6'/%3E%3Cpath d='M31 18l13 14-13 14z' fill='%23f4f0e6'/%3E%3C/svg%3E">
+  <script>
+    try {
+      if (localStorage.getItem('flipplay-theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = '#101319';
+      }
+
+      // [Alur 4, 14] Route guard awal sebelum halaman dirender: alihkan jika guest atau role user
+      var guardToken = localStorage.getItem('token');
+      var guardRole = localStorage.getItem('userRole');
+      if (!guardToken) {
+        sessionStorage.setItem('flipplay_auth_notice', JSON.stringify({
+          message: 'Silakan login terlebih dahulu untuk membuka Creator Studio.',
+          type: 'warning'
+        }));
+        window.location.replace('./login.html');
+      } else if (guardRole !== 'creator') {
+        sessionStorage.setItem('flipplay_auth_notice', JSON.stringify({
+          message: 'Akses ditolak. Halaman Creator Studio hanya dapat diakses oleh akun dengan role creator.',
+          type: 'error'
+        }));
+        window.location.replace('./login.html');
+      }
+    } catch (e) {}
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+
+  <link href="./output.css" rel="stylesheet">
+  <link href="./modul6.css" rel="stylesheet">
+</head>
+
+<body class="min-h-screen flex flex-col">
+  <a href="#konten-utama" class="skip-link">Lewati ke konten utama</a>
+  <div id="toastContainer" class="toast-stack" aria-live="polite"></div>
+
+  <header class="site-header">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8">
+      <nav class="flex items-center justify-between gap-4 h-[72px]" aria-label="Navigasi Creator Studio">
+        <a href="./index.html" class="brand" aria-label="FlipPlay Beranda">
+          <span class="brand-mark" aria-hidden="true">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path
+                d="M4 5C4 3.89543 4.89543 3 6 3H10C11.1046 3 12 3.89543 12 5V19C12 20.1046 11.1046 21 10 21H6C4.89543 21 4 20.1046 4 19V5Z"
+                fill="currentColor" fill-opacity="0.9" />
+              <path d="M10 4L20 12L10 20V4Z" fill="currentColor" />
+            </svg>
+          </span>
+          <span>
+            <span class="brand-name"><span class="brand-flip">Flip</span>Play</span>
+            <span class="brand-sub">Creator Studio</span>
+          </span>
+        </a>
+
+        <ul class="hidden md:flex items-center gap-6">
+          <li><a href="./index.html" class="nav-link">Katalog Publik</a></li>
+          <li><a href="./creator.html" class="nav-link" style="color: var(--accent); border-bottom-color: var(--accent)">Creator Studio</a></li>
+        </ul>
+
+        <div class="flex items-center gap-2">
+          <span class="nav-user-chip hidden sm:inline-flex">
+            <span id="studioUserName" class="nav-user-name">Creator</span>
+            <span id="studioUserRole" class="role-pill role-pill--creator">creator</span>
+          </span>
+
+          <button id="themeToggle" type="button" class="icon-btn"
+            aria-label="Ganti mode tampilan tema" title="Ganti mode terang atau gelap">
+            <svg id="sunIcon" class="hidden dark:block w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+              aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                d="M12 3v1m0 16v1m9-9h-1M4 9h-1m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <svg id="moonIcon" class="block dark:hidden w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+              aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </button>
+
+          <button id="btnLogout" type="button" class="btn btn-secondary btn-sm">Keluar</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main id="konten-utama" class="flex-1 py-10 lg:py-14">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <p class="chapter-tab">Creator Studio &middot; Akses Khusus</p>
+          <h1 class="display mt-3" style="font-size: clamp(2rem, 3.8vw, 3rem)">Kelola Katalog FlipPlay</h1>
+          <p class="mt-2 text-sm leading-relaxed" style="color: var(--ink-2)">
+            Tambahkan, perbarui, unggah cover thumbnail, atau hapus konten anime dan manga langsung ke database server.
+          </p>
+        </div>
+        <a href="./index.html" class="btn btn-secondary btn-sm self-start sm:self-auto">Lihat katalog publik</a>
+      </div>
+
+      <div id="studioAlert" class="hidden alert-banner mb-6" role="alert"></div>
+
+      <div class="studio-grid">
+        <section class="studio-card" aria-labelledby="formModeTitle">
+          <div class="flex items-center justify-between gap-3 mb-5">
+            <h2 id="formModeTitle" class="text-lg font-bold" style="color: var(--ink)">Tambah konten baru</h2>
+            <span id="formModeBadge" class="tag tag--accent">POST</span>
+          </div>
+
+          <div id="mediaFormError" class="hidden alert-banner alert-banner--error mb-4" role="alert"></div>
+
+          <form id="mediaForm" class="space-y-4" novalidate>
+            <div class="space-y-1.5">
+              <label for="mediaTitle" class="field-label">Judul media</label>
+              <input id="mediaTitle" name="title" type="text" required placeholder="Contoh: Solo Leveling"
+                aria-describedby="errTitle" class="field">
+              <p id="errTitle" class="hidden error-text" data-error-for="title" role="alert"></p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label for="mediaType" class="field-label">Jenis media</label>
+                <select id="mediaType" name="type" required aria-describedby="errType" class="field">
+                  <option value="anime">Anime</option>
+                  <option value="manga">Manga</option>
+                </select>
+                <p id="errType" class="hidden error-text" data-error-for="type" role="alert"></p>
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="mediaStatus" class="field-label">Status</label>
+                <select id="mediaStatus" name="status" required aria-describedby="errStatus" class="field">
+                  <option value="Ongoing">Ongoing</option>
+                  <option value="Completed">Completed</option>
+                </select>
+                <p id="errStatus" class="hidden error-text" data-error-for="status" role="alert"></p>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="mediaGenre" class="field-label">Genre</label>
+              <input id="mediaGenre" name="genre" type="text" required placeholder="Contoh: Action / Fantasy"
+                aria-describedby="errGenre" class="field">
+              <p id="errGenre" class="hidden error-text" data-error-for="genre" role="alert"></p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label for="mediaRating" class="field-label">Rating (0 - 10)</label>
+                <input id="mediaRating" name="rating" type="number" step="0.1" min="0" max="10" required
+                  placeholder="8.8" aria-describedby="errRating" class="field">
+                <p id="errRating" class="hidden error-text" data-error-for="rating" role="alert"></p>
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="mediaReleaseYear" class="field-label">Tahun rilis</label>
+                <input id="mediaReleaseYear" name="release_year" type="number" min="1900" max="2100" required
+                  placeholder="2025" aria-describedby="errReleaseYear" class="field">
+                <p id="errReleaseYear" class="hidden error-text" data-error-for="release_year" role="alert"></p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label for="mediaCreator" class="field-label">Kreator / Studio</label>
+                <input id="mediaCreator" name="creator" type="text" required placeholder="Contoh: A-1 Pictures"
+                  aria-describedby="errCreator" class="field">
+                <p id="errCreator" class="hidden error-text" data-error-for="creator" role="alert"></p>
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="mediaTotalUnits" class="field-label">Total episode / bab</label>
+                <input id="mediaTotalUnits" name="total_units" type="number" min="1" required
+                  placeholder="12" aria-describedby="errTotalUnits" class="field">
+                <p id="errTotalUnits" class="hidden error-text" data-error-for="total_units" role="alert"></p>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="mediaThumbnail" class="field-label">Cover / Thumbnail</label>
+              <input id="mediaThumbnail" name="thumbnail" type="file"
+                accept="image/jpeg,image/png,image/webp" aria-describedby="thumbHint errThumbnail" class="field">
+              <p id="thumbHint" class="text-xs" style="color: var(--muted)">
+                Format JPG, JPEG, PNG, atau WEBP maksimal 2 MB. Opsional saat memperbarui data.
+              </p>
+              <p id="errThumbnail" class="hidden error-text" data-error-for="thumbnail" role="alert"></p>
+            </div>
+
+            <div id="thumbPreviewBox" class="thumb-preview-box">
+              <img id="thumbPreviewImg" class="thumb-preview-img hidden" alt="Pratinjau cover konten" width="320" height="200">
+              <span id="thumbPreviewPlaceholder">Belum ada gambar dipilih</span>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-2">
+              <button id="btnSubmitMedia" type="submit" class="btn btn-primary flex-1">
+                <span id="mediaSubmitSpinner" class="spinner-inline hidden" aria-hidden="true"></span>
+                <span id="mediaSubmitText">Simpan konten</span>
+              </button>
+              <button id="btnCancelEdit" type="button" class="btn btn-secondary hidden">Batal edit</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="studio-card" aria-labelledby="studioListHeading">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 id="studioListHeading" class="text-lg font-bold" style="color: var(--ink)">Daftar konten</h2>
+              <p id="studioCountText" class="text-xs" style="color: var(--muted)">Memuat konten...</p>
+            </div>
+            <button id="btnReloadStudio" type="button" class="btn btn-secondary btn-sm self-start sm:self-auto">Muat ulang</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+            <div class="sm:col-span-2">
+              <label for="studioSearchInput" class="sr-only">Cari judul di Creator Studio</label>
+              <input id="studioSearchInput" type="search" class="field" placeholder="Cari judul konten...">
+            </div>
+            <div>
+              <label for="studioTypeFilter" class="sr-only">Filter jenis media</label>
+              <select id="studioTypeFilter" class="field">
+                <option value="all">Semua format</option>
+                <option value="anime">Anime</option>
+                <option value="manga">Manga</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="studioLoadingState" class="py-10 flex items-center justify-center gap-3 text-sm font-semibold" style="color: var(--accent)">
+            <span class="spinner-inline" aria-hidden="true"></span>
+            <span>Memuat daftar konten Creator Studio...</span>
+          </div>
+
+          <div id="studioErrorState" class="hidden state-card my-4" style="border-color: var(--danger)" role="alert">
+            <h3>Gagal memuat daftar konten</h3>
+            <p id="studioErrorMessage">Terjadi kesalahan saat menghubungi endpoint Creator Studio.</p>
+            <button id="studioRetryBtn" type="button" class="btn btn-primary btn-sm mt-4">Coba lagi</button>
+          </div>
+
+          <div id="studioEmptyState" class="hidden state-card my-4">
+            <h3>Belum ada konten yang cocok</h3>
+            <p>Tambahkan konten baru melalui formulir di samping atau ubah filter pencarian.</p>
+          </div>
+
+          <div id="studioTableWrap" class="studio-table-wrap hidden">
+            <table class="studio-table">
+              <thead>
+                <tr>
+                  <th>Cover</th>
+                  <th>Judul &amp; Kreator</th>
+                  <th>Format &amp; Skor</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="studioTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="./js/creator.js"></script>
+</body>
+
+</html>

@@ -8,11 +8,16 @@ use App\Http\Resources\UserResource;
 use App\Models\Media;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class UserCollectionController extends Controller
 {
-    public function index(User $user): UserResource
+    public function index(Request $request, User $user): UserResource|JsonResponse
     {
+        if ($denied = $this->ensureOwner($request, $user)) {
+            return $denied;
+        }
+
         $user->load('media');
 
         return new UserResource($user);
@@ -20,6 +25,10 @@ class UserCollectionController extends Controller
 
     public function attach(AddToCollectionRequest $request, User $user): JsonResponse
     {
+        if ($denied = $this->ensureOwner($request, $user)) {
+            return $denied;
+        }
+
         $mediaId = (int) $request->validated('media_id');
 
         if ($user->media()->where('media.id', $mediaId)->exists()) {
@@ -37,8 +46,12 @@ class UserCollectionController extends Controller
             ->setStatusCode(201);
     }
 
-    public function detach(User $user, Media $media): JsonResponse
+    public function detach(Request $request, User $user, Media $media): JsonResponse
     {
+        if ($denied = $this->ensureOwner($request, $user)) {
+            return $denied;
+        }
+
         if (! $user->media()->where('media.id', $media->id)->exists()) {
             return response()->json([
                 'message' => 'Media tidak ditemukan di dalam koleksi pengguna ini.',
@@ -50,5 +63,18 @@ class UserCollectionController extends Controller
         return response()->json([
             'message' => 'Media berhasil dihapus dari koleksi pengguna.',
         ], 200);
+    }
+
+    private function ensureOwner(Request $request, User $user): ?JsonResponse
+    {
+        $authenticatedUser = $request->user('api') ?? $request->user();
+
+        if (! $authenticatedUser || $authenticatedUser->id !== $user->id) {
+            return response()->json([
+                'message' => 'Akses ditolak. Anda hanya dapat mengelola koleksi milik Anda sendiri.',
+            ], 403);
+        }
+
+        return null;
     }
 }
